@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Citizen to PM - Play Online</title>
+<style>
+body { margin:0; font-family: Arial; background:#f0f8ff; text-align:center; }
+#game { max-width: 900px; margin:auto; padding:20px; position:relative; }
+#background { width:100%; height:400px; background-size:cover; border-radius:10px; margin-bottom:20px; position:relative; }
+#character { width:80px; position:absolute; bottom:0; left:50%; transform:translateX(-50%); transition:left 0.5s; }
+#popularityBar { width:100%; background:#ddd; border-radius:20px; overflow:hidden; margin:10px 0; }
+#popularityFill { height:20px; background:#4caf50; width:50%; transition:width 0.3s; }
+button { padding:10px 20px; margin:10px; font-size:16px; cursor:pointer; border-radius:5px; border:none; background:#2196f3; color:white; }
+button:hover { background:#1976d2; }
+#message { font-weight:bold; margin-top:10px; min-height:24px; }
+#campaignMiniGame { margin-top:20px; }
+#dashboard { margin-top:10px; }
+.star { color: gold; font-size:20px; }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <h1>From Citizen to Prime Minister</h1>
+  <div id="background"></div>
+  <img id="character" src="https://i.postimg.cc/43F7YgYR/character.png" alt="Character">
+
+  <div id="popularityBar"><div id="popularityFill"></div></div>
+  <p>Popularity: <span id="popularity">50</span>/100</p>
+  
+  <div id="choices">
+    <button onclick="takeAction('help')">Help Citizens (+10)</button>
+    <button onclick="takeAction('speech')">Give Speech (+5)</button>
+    <button onclick="takeAction('scandal')">Scandal (-15)</button>
+    <button onclick="takeAction('party')">Join Party (+5)</button>
+  </div>
+  
+  <p id="message"></p>
+  <div id="campaignMiniGame"></div>
+  <div id="dashboard">Achievements: <span id="stars"></span></div>
+</div>
+
+<audio id="bgMusic" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="effectSound">
+  <source src="https://freesound.org/data/previews/341/341695_6245516-lq.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+let popularity = 50;
+let stars = 0;
+let stage = 1;
+
+let backgrounds = {
+  1: "https://i.postimg.cc/7LkYx8JZ/town.jpg",
+  2: "https://i.postimg.cc/1zThqKqK/rally.jpg",
+  3: "https://i.postimg.cc/3xLfFR2h/parliament.jpg"
+};
+
+document.getElementById('background').style.backgroundImage = `url(${backgrounds[stage]})`;
+document.getElementById('bgMusic').play();
+
+function updatePopularity() {
+  document.getElementById('popularity').innerText = popularity;
+  document.getElementById('popularityFill').style.width = popularity + '%';
+}
+
+function playEffect() { document.getElementById('effectSound').play(); }
+
+function randomEvent() {
+  const events = [
+    { msg: "Media praises you! +10", change: 10 },
+    { msg: "Opposition rumors spread! -10", change: -10 },
+    { msg: "Attend charity! +5", change: 5 },
+    { msg: "Debate fail! -5", change: -5 }
+  ];
+  const event = events[Math.floor(Math.random() * events.length)];
+  popularity += event.change;
+  popularity = Math.max(0, Math.min(100, popularity));
+  document.getElementById('message').innerText = event.msg;
+  updatePopularity();
+  playEffect();
+}
+
+function takeAction(action) {
+  switch(action) {
+    case 'help': popularity += 10; break;
+    case 'speech': popularity += 5; break;
+    case 'scandal': popularity -= 15; break;
+    case 'party': popularity += 5; break;
+  }
+  popularity = Math.max(0, Math.min(100, popularity));
+  updatePopularity();
+  randomEvent();
+  checkWin();
+  updateStage();
+  if(action === 'speech') campaignMiniGame();
+}
+
+function updateStage() {
+  if(popularity < 40) stage = 1;
+  else if(popularity < 70) stage = 2;
+  else stage = 3;
+  document.getElementById('background').style.backgroundImage = `url(${backgrounds[stage]})`;
+}
+
+function checkWin() {
+  if(popularity >= 100) {
+    stars += 5;
+    updateStars();
+    document.getElementById('message').innerText = "🎉 Congratulations! You are now the Prime Minister!";
+    document.getElementById('choices').style.display = 'none';
+    document.getElementById('campaignMiniGame').style.display = 'none';
+  } else if(popularity <= 0) {
+    document.getElementById('message').innerText = "💀 Popularity hit zero! Game Over!";
+    document.getElementById('choices').style.display = 'none';
+    document.getElementById('campaignMiniGame').style.display = 'none';
+  }
+}
+
+function campaignMiniGame() {
+  const miniGameDiv = document.getElementById('campaignMiniGame');
+  miniGameDiv.style.display = 'block';
+  miniGameDiv.innerHTML = `<p>Mini Game: Click the waving citizen 5 times!</p>
+  <img id="citizen" src="https://i.postimg.cc/Y2fRdh6h/citizen.png" style="width:80px; cursor:pointer;">
+  <p>Clicks: <span id="clickCount">0</span>/5</p>`;
+
+  let clicks = 0;
+  document.getElementById('citizen').onclick = function() {
+    clicks++;
+    document.getElementById('clickCount').innerText = clicks;
+    playEffect();
+    if(clicks === 5) {
+      popularity += 10;
+      popularity = Math.min(100, popularity);
+      updatePopularity();
+      stars += 1;
+      updateStars();
+      miniGameDiv.innerHTML = "<p>🎉 Citizens loved you! Popularity +10</p>";
+    }
+  }
+}
+
+function updateStars() {
+  document.getElementById('stars').innerHTML = "⭐".repeat(stars);
+}
+
+updatePopularity();
+updateStars();
+</script>
+
+</body>
+</html>
